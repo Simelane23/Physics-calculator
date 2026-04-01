@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Physics Equation Solver by Aphiwe Simelane</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Design tokens (preserved from v1, dark-mode included) ── */
+    :root {
+      --accent: #1D9E75;
+      --accent-light: #E1F5EE;
+      --accent-dark: #085041;
+      --blue: #378ADD;
+      --blue-light: #E6F1FB;
+      --coral: #D85A30;
+      --coral-light: #FAECE7;
+      --amber: #BA7517;
+      --amber-light: #FAEEDA;
+      --bg: #ffffff;
+      --bg-secondary: #f6f6f4;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b66;
+      --text-tertiary: #a0a09a;
+      --border: rgba(0,0,0,0.12);
+      --border-strong: rgba(0,0,0,0.25);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-secondary: #252523;
+        --text-primary: #f0efe8;
+        --text-secondary: #a0a099;
+        --text-tertiary: #666660;
+        --border: rgba(255,255,255,0.1);
+        --border-strong: rgba(255,255,255,0.2);
+        --accent-light: #0a2e21;
+        --blue-light: #0c1e33;
+        --coral-light: #2e1209;
+        --amber-light: #2a1a02;
+      }
+    }
+
+    /* ── Base ── */
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .app { max-width: 820px; margin: 0 auto; }
+
+    /* ── Header (unchanged) ── */
+    .header { display: flex; align-items: center; gap: 14px; margin-bottom: 2rem; flex-wrap: wrap; }
+    .header-icon {
+      width: 46px; height: 46px;
+      background: var(--accent);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .header-icon svg { width: 24px; height: 24px; fill: white; }
+    .header h1 { font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.4px; }
+    .header p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── NEW: search + favorites toolbar ── */
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 180px;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 10px; top: 50%;
+      transform: translateY(-50%);
+      width: 15px; height: 15px;
+      fill: var(--text-tertiary);
+      pointer-events: none;
+    }
+    #searchInput {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      width: 100%;
+      padding: 7px 12px 7px 32px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-strong);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    #searchInput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29,158,117,0.12); }
+    #searchInput::placeholder { color: var(--text-tertiary); }
+
+    .fav-filter-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 7px 13px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-strong);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .fav-filter-btn:hover { background: var(--bg); color: var(--text-primary); }
+    .fav-filter-btn.active { background: var(--amber-light); border-color: var(--amber); color: var(--amber); }
+    .fav-filter-btn svg { width: 14px; height: 14px; }
+
+    /* ── Search results mode banner ── */
+    #searchBanner {
+      display: none;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+      padding: 6px 10px;
+      background: var(--blue-light);
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--blue);
+    }
+    #searchBanner.visible { display: block; }
+
+    /* ── Category tabs (unchanged) ── */
+    .category-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .tab {
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 0.5px solid var(--border-strong);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      background: var(--bg);
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .tab:hover { background: var(--bg-secondary); color: var(--text-primary); }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+    /* ── Equation grid (unchanged, responsive tweak added) ── */
+    .equation-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .eq-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative; /* for fav star */
+    }
+    .eq-card:hover { border-color: var(--border-strong); background: var(--bg-secondary); }
+    .eq-card.selected { border: 1.5px solid var(--accent); background: var(--accent-light); }
+    .eq-card .eq-name { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; padding-right: 24px; }
+    .eq-card .eq-formula { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--accent); font-weight: 500; }
+    .eq-card.selected .eq-formula { color: var(--accent-dark); }
+    .eq-card .eq-desc { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+
+    /* ── NEW: favourite star on card ── */
+    .fav-star {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px;
+      line-height: 1;
+      font-size: 14px;
+      color: var(--text-tertiary);
+      transition: color 0.15s, transform 0.15s;
+    }
+    .fav-star:hover { transform: scale(1.25); color: var(--amber); }
+    .fav-star.starred { color: var(--amber); }
+
+    /* ── NEW: category label on search results ── */
+    .eq-card .eq-cat-badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--blue-light);
+      color: var(--blue);
+      border: 0.5px solid rgba(55,138,221,0.3);
+      margin-top: 4px;
+      font-family: 'Syne', sans-serif;
+    }
+
+    /* ── Solver panel (unchanged) ── */
+    .solver-panel {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      display: none;
+    }
+    .solver-panel.visible { display: block; }
+
+    .solver-top {
+      display: flex; align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .solver-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .solver-formula { font-family: 'JetBrains Mono', monospace; font-size: 20px; color: var(--accent); font-weight: 500; }
+
+    .solve-for-wrap { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+    .solve-for-wrap label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .solve-for-wrap select {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; padding: 6px 12px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-strong);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      cursor: pointer; min-width: 160px;
+    }
+
+    /* ── Inputs grid (unchanged + responsive) ── */
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px; margin-bottom: 1.25rem;
+    }
+    .input-group { display: flex; flex-direction: column; gap: 6px; }
+    .input-group label {
+      font-size: 12px; font-weight: 500;
+      color: var(--text-secondary);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .input-group label .sym { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--accent); font-weight: 500; }
+    .input-group label .unit {
+      font-size: 11px; color: var(--text-tertiary);
+      margin-left: auto;
+      background: var(--bg-secondary);
+      padding: 1px 7px; border-radius: 4px;
+      border: 0.5px solid var(--border);
+      white-space: nowrap;
+    }
+    .input-group input {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px; padding: 9px 13px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text-primary);
+      width: 100%; outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29,158,117,0.12); }
+    .input-group input.disabled-input {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--text-tertiary);
+      cursor: not-allowed; opacity: 0.55;
+    }
+
+    /* ── Calc button (unchanged) ── */
+    .calc-btn {
+      width: 100%; padding: 12px;
+      background: var(--accent); color: white;
+      border: none; border-radius: var(--radius-md);
+      font-family: 'Syne', sans-serif;
+      font-size: 14px; font-weight: 700;
+      cursor: pointer; letter-spacing: 0.3px;
+      transition: opacity 0.15s, transform 0.1s;
+      margin-bottom: 1rem;
+    }
+    .calc-btn:hover { opacity: 0.88; }
+    .calc-btn:active { transform: scale(0.99); }
+
+    /* ── Result box (unchanged + steps enhancement) ── */
+    .result-box {
+      background: var(--accent-light);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.4rem;
+      display: none;
+    }
+    .result-box.visible { display: block; }
+    .result-label { font-size: 12px; color: var(--accent); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .result-value { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 500; color: var(--accent-dark); margin-bottom: 8px; }
+
+    /* NEW: multi-line step display */
+    .result-steps {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.9;
+      font-family: 'JetBrains Mono', monospace;
+      white-space: pre-line;
+    }
+    .result-steps .step-line { display: block; }
+    .result-steps .step-line.highlight { color: var(--accent-dark); font-weight: 500; }
+
+    /* NEW: quadratic notice */
+    .quad-notice {
+      font-size: 11px;
+      color: var(--amber);
+      background: var(--amber-light);
+      border: 0.5px solid var(--amber);
+      border-radius: var(--radius-md);
+      padding: 5px 10px;
+      margin-top: 8px;
+      display: none;
+    }
+    .quad-notice.visible { display: block; }
+
+    /* ── Error box (unchanged) ── */
+    .error-box {
+      background: var(--coral-light);
+      border: 1px solid var(--coral);
+      border-radius: var(--radius-md);
+      padding: 10px 14px; font-size: 13px;
+      color: var(--coral); display: none;
+      margin-top: 0.5rem;
+    }
+    .error-box.visible { display: block; }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-tertiary);
+      font-size: 14px;
+      display: none;
+    }
+    .empty-state.visible { display: block; }
+
+    /* ── Responsive: mobile ── */
+    @media (max-width: 520px) {
+      body { padding: 1rem 0.75rem; }
+      .header h1 { font-size: 18px; }
+      .equation-grid { grid-template-columns: 1fr 1fr; }
+      .inputs-grid { grid-template-columns: 1fr; }
+      .solver-top { flex-direction: column; }
+      .solve-for-wrap { align-items: flex-start; width: 100%; }
+      .solve-for-wrap select { width: 100%; min-width: unset; }
+      .solver-formula { font-size: 16px; }
+      .result-value { font-size: 22px; }
+      .toolbar { flex-direction: column; }
+      .search-wrap { width: 100%; }
+      .fav-filter-btn { width: 100%; justify-content: center; }
+    }
+
+    @media (max-width: 360px) {
+      .equation-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header (structure preserved) -->
+  <div class="header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 012 2v1H5V4a2 2 0 012-2zM5 7h14v13a2 2 0 01-2 2H7a2 2 0 01-2-2V7zm4 3v2h6v-2H9zm0 4v2h4v-2H9z"/></svg>
+    </div>
+    <div>
+      <h1>Physics Equation Solver</h1>
+      <p>Select an equation, enter known values, and solve</p>
+    </div>
+  </div>
+
+  <!-- NEW: Search + Favourites toolbar -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <input type="text" id="searchInput" placeholder="Search equations or formulas…" oninput="onSearch()" />
+    </div>
+    <button class="fav-filter-btn" id="favFilterBtn" onclick="toggleFavFilter()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      Favourites
+    </button>
+  </div>
+
+  <!-- NEW: Search results banner -->
+  <div id="searchBanner"></div>
+
+  <!-- Category tabs (structure preserved) -->
+  <div class="category-tabs" id="tabs"></div>
+
+  <!-- Equation grid (structure preserved) -->
+  <div class="equation-grid" id="eqGrid"></div>
+  <div class="empty-state" id="emptyState">No equations match your search.</div>
+
+  <!-- Solver panel (structure preserved) -->
+  <div class="solver-panel" id="solverPanel">
+    <div class="solver-top">
+      <div>
+        <div class="solver-title" id="solverTitle"></div>
+        <div class="solver-formula" id="solverFormula"></div>
+      </div>
+      <div class="solve-for-wrap">
+        <label>Solve for</label>
+        <select id="solveForSelect" onchange="renderInputs()"></select>
+      </div>
+    </div>
+    <div class="inputs-grid" id="inputsGrid"></div>
+    <button class="calc-btn" onclick="calculate()">Calculate</button>
+    <div class="result-box" id="resultBox">
+      <div class="result-label" id="resultLabel"></div>
+      <div class="result-value" id="resultValue"></div>
+      <div class="result-steps" id="resultSteps"></div>
+      <div class="quad-notice" id="quadNotice"></div>
+    </div>
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+</div><!-- /.app -->
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   HELPER / SAFE-MATH FUNCTIONS
+   ════════════════════════════════════════════════════════════════ */
+
+/** Safe division — returns null (not Infinity/NaN) when dividing by zero */
+function safeDivide(a, b) {
+  if (b === 0) throw new Error("Division by zero");
+  return a / b;
+}
+
+/** Safe square root — throws on negative radicand */
+function safeSqrt(x) {
+  if (x < 0) throw new Error("Square root of a negative number");
+  return Math.sqrt(x);
+}
+
+/** Safe arccos — throws when argument is outside [-1, 1] */
+function safeAcos(x) {
+  if (x < -1 || x > 1) throw new Error("arccos argument out of range (must be between -1 and 1)");
+  return Math.acos(x);
+}
+
+/** Safe arcsin — throws when argument is outside [-1, 1] */
+function safeAsin(x) {
+  if (x < -1 || x > 1) throw new Error("arcsin argument out of range (must be between -1 and 1)");
+  return Math.asin(x);
+}
+
+/**
+ * Solve quadratic  a·t² + b·t + c = 0
+ * Returns { t1, t2 } (real roots only), or throws if no real solution.
+ * Chooses the physically meaningful (positive) root when relevant.
+ */
+function solveQuadratic(a, b, c) {
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) throw new Error("No real solution — discriminant is negative");
+  const sqrtDisc = Math.sqrt(disc);
+  const t1 = (-b + sqrtDisc) / (2 * a);
+  const t2 = (-b - sqrtDisc) / (2 * a);
+  return { t1, t2 };
+}
+
+/** Pick the positive (physically meaningful) root; fallback to t1 */
+function positiveRoot(t1, t2) {
+  if (t1 >= 0 && t2 >= 0) return Math.min(t1, t2); // smallest positive
+  if (t1 >= 0) return t1;
+  if (t2 >= 0) return t2;
+  throw new Error("No positive solution — both roots are negative");
+}
+
+/** Format a number for display: scientific for very large/small, else 4 dp */
+function fmt(n) {
+  if (n === null || n === undefined || isNaN(n) || !isFinite(n)) return "?";
+  const abs = Math.abs(n);
+  if (abs !== 0 && (abs < 0.001 || abs > 999999)) return n.toExponential(4);
+  return parseFloat(n.toFixed(4)).toString();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   EQUATIONS DATABASE
+   Each entry: { name, formula, vars[], solve{}, steps{} }
+   vars[]: { sym, name, unit, default? }
+   solve[target]: function(V) → number   (may throw descriptive Error)
+   steps[target]: function(V) → string[] array of step lines
+   ════════════════════════════════════════════════════════════════ */
+
+const equations = {
+
+  /* ── KINEMATICS ─────────────────────────────────────────── */
+  Kinematics: [
+    {
+      name: "Final velocity (v = u + at)",
+      formula: "v = u + at",
+      vars: [
+        { sym: "v", name: "Final velocity",   unit: "m/s" },
+        { sym: "u", name: "Initial velocity", unit: "m/s" },
+        { sym: "a", name: "Acceleration",     unit: "m/s²" },
+        { sym: "t", name: "Time",             unit: "s" }
+      ],
+      solve: {
+        v: (V) => V.u + V.a * V.t,
+        u: (V) => V.v - V.a * V.t,
+        a: (V) => safeDivide(V.v - V.u, V.t),
+        t: (V) => safeDivide(V.v - V.u, V.a)
+      },
+      steps: {
+        v: (V,r) => [`Formula:  v = u + at`, `Substitute: v = ${V.u} + (${V.a})(${V.t})`, `Result:   v = ${r} m/s`],
+        u: (V,r) => [`Formula:  u = v − at`, `Substitute: u = ${V.v} − (${V.a})(${V.t})`, `Result:   u = ${r} m/s`],
+        a: (V,r) => [`Formula:  a = (v − u) / t`, `Substitute: a = (${V.v} − ${V.u}) / ${V.t}`, `Result:   a = ${r} m/s²`],
+        t: (V,r) => [`Formula:  t = (v − u) / a`, `Substitute: t = (${V.v} − ${V.u}) / ${V.a}`, `Result:   t = ${r} s`]
+      }
+    },
+    {
+      name: "Displacement (s = ut + ½at²)",
+      formula: "s = ut + ½at²",
+      vars: [
+        { sym: "s", name: "Displacement",     unit: "m" },
+        { sym: "u", name: "Initial velocity", unit: "m/s" },
+        { sym: "a", name: "Acceleration",     unit: "m/s²" },
+        { sym: "t", name: "Time",             unit: "s" }
+      ],
+      solve: {
+        s: (V) => V.u * V.t + 0.5 * V.a * V.t * V.t,
+        u: (V) => safeDivide(V.s - 0.5 * V.a * V.t * V.t, V.t),
+        a: (V) => safeDivide(2 * (V.s - V.u * V.t), V.t * V.t),
+        // quadratic: ½a·t² + u·t − s = 0
+        t: (V) => {
+          const { t1, t2 } = solveQuadratic(0.5 * V.a, V.u, -V.s);
+          return positiveRoot(t1, t2);
+        }
+      },
+      steps: {
+        s: (V,r) => [`Formula:  s = ut + ½at²`, `Substitute: s = (${V.u})(${V.t}) + ½(${V.a})(${V.t})²`, `Result:   s = ${r} m`],
+        u: (V,r) => [`Formula:  u = (s − ½at²) / t`, `Substitute: u = (${V.s} − ½(${V.a})(${V.t})²) / ${V.t}`, `Result:   u = ${r} m/s`],
+        a: (V,r) => [`Formula:  a = 2(s − ut) / t²`, `Substitute: a = 2(${V.s} − (${V.u})(${V.t})) / (${V.t})²`, `Result:   a = ${r} m/s²`],
+        t: (V,r) => [`Formula:  ½at² + ut − s = 0  (quadratic)`, `a=${V.a}, b=${V.u}, c=${-V.s}`, `Discriminant: b² − 4ac = ${V.u*V.u - 4*0.5*V.a*(-V.s)}`, `Positive root: t = ${r} s`]
+      },
+      quadTarget: "t"   // flag so UI can show quadratic notice
+    },
+    {
+      name: "Velocity² (v² = u² + 2as)",
+      formula: "v² = u² + 2as",
+      vars: [
+        { sym: "v", name: "Final velocity",   unit: "m/s" },
+        { sym: "u", name: "Initial velocity", unit: "m/s" },
+        { sym: "a", name: "Acceleration",     unit: "m/s²" },
+        { sym: "s", name: "Displacement",     unit: "m" }
+      ],
+      solve: {
+        v: (V) => safeSqrt(V.u * V.u + 2 * V.a * V.s),
+        u: (V) => safeSqrt(V.v * V.v - 2 * V.a * V.s),
+        a: (V) => safeDivide(V.v * V.v - V.u * V.u, 2 * V.s),
+        s: (V) => safeDivide(V.v * V.v - V.u * V.u, 2 * V.a)
+      },
+      steps: {
+        v: (V,r) => [`Formula:  v = √(u² + 2as)`, `Substitute: v = √((${V.u})² + 2·${V.a}·${V.s})`, `Result:   v = ${r} m/s`],
+        u: (V,r) => [`Formula:  u = √(v² − 2as)`, `Substitute: u = √((${V.v})² − 2·${V.a}·${V.s})`, `Result:   u = ${r} m/s`],
+        a: (V,r) => [`Formula:  a = (v² − u²) / (2s)`, `Substitute: a = (${V.v}² − ${V.u}²) / (2·${V.s})`, `Result:   a = ${r} m/s²`],
+        s: (V,r) => [`Formula:  s = (v² − u²) / (2a)`, `Substitute: s = (${V.v}² − ${V.u}²) / (2·${V.a})`, `Result:   s = ${r} m`]
+      }
+    },
+    {
+      name: "Average velocity",
+      formula: "v̄ = (u + v) / 2",
+      vars: [
+        { sym: "vbar", name: "Average velocity", unit: "m/s" },
+        { sym: "u",    name: "Initial velocity",  unit: "m/s" },
+        { sym: "v",    name: "Final velocity",    unit: "m/s" }
+      ],
+      solve: {
+        vbar: (V) => (V.u + V.v) / 2,
+        u: (V) => 2 * V.vbar - V.v,
+        v: (V) => 2 * V.vbar - V.u
+      },
+      steps: {
+        vbar: (V,r) => [`Formula:  v̄ = (u + v) / 2`, `Substitute: v̄ = (${V.u} + ${V.v}) / 2`, `Result:   v̄ = ${r} m/s`],
+        u: (V,r) => [`Formula:  u = 2v̄ − v`, `Result:   u = ${r} m/s`],
+        v: (V,r) => [`Formula:  v = 2v̄ − u`, `Result:   v = ${r} m/s`]
+      }
+    }
+  ],
+
+  /* ── PROJECTILE MOTION ──────────────────────────────────── */
+  Projectile: [
+    {
+      name: "Range",
+      formula: "R = v₀²·sin(2θ) / g",
+      vars: [
+        { sym: "R",  name: "Range",           unit: "m" },
+        { sym: "v0", name: "Launch speed",    unit: "m/s" },
+        { sym: "θ",  name: "Launch angle",    unit: "°" },
+        { sym: "g",  name: "Gravity",         unit: "m/s²", default: 9.81 }
+      ],
+      solve: {
+        R:  (V) => safeDivide(V.v0 * V.v0 * Math.sin(2 * V["θ"] * Math.PI / 180), V.g),
+        v0: (V) => safeSqrt(safeDivide(V.R * V.g, Math.sin(2 * V["θ"] * Math.PI / 180))),
+        θ:  (V) => {
+          const sinVal = safeDivide(V.R * V.g, V.v0 * V.v0);
+          return safeAsin(sinVal) * 180 / Math.PI / 2;
+        },
+        g:  (V) => safeDivide(V.v0 * V.v0 * Math.sin(2 * V["θ"] * Math.PI / 180), V.R)
+      },
+      steps: {
+        R:  (V,r) => [`Formula:  R = v₀²·sin(2θ) / g`, `Substitute: R = ${V.v0}²·sin(2×${V["θ"]}°) / ${V.g}`, `Result:   R = ${r} m`],
+        v0: (V,r) => [`Formula:  v₀ = √(Rg / sin(2θ))`, `Substitute: v₀ = √(${V.R}·${V.g} / sin(2×${V["θ"]}°))`, `Result:   v₀ = ${r} m/s`],
+        θ:  (V,r) => [`Formula:  θ = ½·arcsin(Rg / v₀²)`, `Substitute: θ = ½·arcsin(${V.R}·${V.g} / ${V.v0}²)`, `Result:   θ = ${r} °`],
+        g:  (V,r) => [`Formula:  g = v₀²·sin(2θ) / R`, `Result:   g = ${r} m/s²`]
+      }
+    },
+    {
+      name: "Max height",
+      formula: "H = v₀²·sin²θ / (2g)",
+      vars: [
+        { sym: "H",  name: "Max height",   unit: "m" },
+        { sym: "v0", name: "Launch speed", unit: "m/s" },
+        { sym: "θ",  name: "Launch angle", unit: "°" },
+        { sym: "g",  name: "Gravity",      unit: "m/s²", default: 9.81 }
+      ],
+      solve: {
+        H:  (V) => safeDivide(V.v0 * V.v0 * Math.pow(Math.sin(V["θ"] * Math.PI / 180), 2), 2 * V.g),
+        v0: (V) => safeSqrt(safeDivide(2 * V.H * V.g, Math.pow(Math.sin(V["θ"] * Math.PI / 180), 2))),
+        g:  (V) => safeDivide(V.v0 * V.v0 * Math.pow(Math.sin(V["θ"] * Math.PI / 180), 2), 2 * V.H)
+      },
+      steps: {
+        H:  (V,r) => [`Formula:  H = v₀²·sin²θ / (2g)`, `Substitute: H = ${V.v0}²·sin²(${V["θ"]}°) / (2·${V.g})`, `Result:   H = ${r} m`],
+        v0: (V,r) => [`Formula:  v₀ = √(2gH / sin²θ)`, `Result:   v₀ = ${r} m/s`],
+        g:  (V,r) => [`Formula:  g = v₀²·sin²θ / (2H)`, `Result:   g = ${r} m/s²`]
+      }
+    },
+    {
+      name: "Time of flight",
+      formula: "T = 2·v₀·sinθ / g",
+      vars: [
+        { sym: "T",  name: "Time of flight", unit: "s" },
+        { sym: "v0", name: "Launch speed",   unit: "m/s" },
+        { sym: "θ",  name: "Launch angle",   unit: "°" },
+        { sym: "g",  name: "Gravity",        unit: "m/s²", default: 9.81 }
+      ],
+      solve: {
+        T:  (V) => safeDivide(2 * V.v0 * Math.sin(V["θ"] * Math.PI / 180), V.g),
+        v0: (V) => safeDivide(V.T * V.g, 2 * Math.sin(V["θ"] * Math.PI / 180)),
+        g:  (V) => safeDivide(2 * V.v0 * Math.sin(V["θ"] * Math.PI / 180), V.T)
+      },
+      steps: {
+        T:  (V,r) => [`Formula:  T = 2·v₀·sinθ / g`, `Substitute: T = 2·${V.v0}·sin(${V["θ"]}°) / ${V.g}`, `Result:   T = ${r} s`],
+        v0: (V,r) => [`Formula:  v₀ = T·g / (2·sinθ)`, `Result:   v₀ = ${r} m/s`],
+        g:  (V,r) => [`Formula:  g = 2·v₀·sinθ / T`, `Result:   g = ${r} m/s²`]
+      }
+    },
+    {
+      name: "Horizontal component",
+      formula: "vₓ = v₀·cosθ",
+      vars: [
+        { sym: "vx", name: "Horizontal velocity", unit: "m/s" },
+        { sym: "v0", name: "Launch speed",        unit: "m/s" },
+        { sym: "θ",  name: "Launch angle",        unit: "°" }
+      ],
+      solve: {
+        vx: (V) => V.v0 * Math.cos(V["θ"] * Math.PI / 180),
+        v0: (V) => safeDivide(V.vx, Math.cos(V["θ"] * Math.PI / 180)),
+        θ:  (V) => safeAcos(safeDivide(V.vx, V.v0)) * 180 / Math.PI
+      },
+      steps: {
+        vx: (V,r) => [`Formula:  vₓ = v₀·cos(θ)`, `Substitute: vₓ = ${V.v0}·cos(${V["θ"]}°)`, `Result:   vₓ = ${r} m/s`],
+        v0: (V,r) => [`Formula:  v₀ = vₓ / cos(θ)`, `Result:   v₀ = ${r} m/s`],
+        θ:  (V,r) => [`Formula:  θ = arccos(vₓ / v₀)`, `Result:   θ = ${r} °`]
+      }
+    },
+    {
+      name: "Vertical component",
+      formula: "vy = v₀·sinθ",
+      vars: [
+        { sym: "vy", name: "Vertical velocity", unit: "m/s" },
+        { sym: "v0", name: "Launch speed",      unit: "m/s" },
+        { sym: "θ",  name: "Launch angle",      unit: "°" }
+      ],
+      solve: {
+        vy: (V) => V.v0 * Math.sin(V["θ"] * Math.PI / 180),
+        v0: (V) => safeDivide(V.vy, Math.sin(V["θ"] * Math.PI / 180)),
+        θ:  (V) => safeAsin(safeDivide(V.vy, V.v0)) * 180 / Math.PI
+      },
+      steps: {
+        vy: (V,r) => [`Formula:  vy = v₀·sin(θ)`, `Substitute: vy = ${V.v0}·sin(${V["θ"]}°)`, `Result:   vy = ${r} m/s`],
+        v0: (V,r) => [`Formula:  v₀ = vy / sin(θ)`, `Result:   v₀ = ${r} m/s`],
+        θ:  (V,r) => [`Formula:  θ = arcsin(vy / v₀)`, `Result:   θ = ${r} °`]
+      }
+    }
+  ],
+
+  /* ── FORCES ─────────────────────────────────────────────── */
+  Forces: [
+    {
+      name: "Newton's Second Law",
+      formula: "F = ma",
+      vars: [
+        { sym: "F", name: "Net Force",    unit: "N" },
+        { sym: "m", name: "Mass",         unit: "kg" },
+        { sym: "a", name: "Acceleration", unit: "m/s²" }
+      ],
+      solve: {
+        F: (V) => V.m * V.a,
+        m: (V) => safeDivide(V.F, V.a),
+        a: (V) => safeDivide(V.F, V.m)
+      },
+      steps: {
+        F: (V,r) => [`Formula:  F = ma`, `Substitute: F = ${V.m} × ${V.a}`, `Result:   F = ${r} N`],
+        m: (V,r) => [`Formula:  m = F / a`, `Substitute: m = ${V.F} / ${V.a}`, `Result:   m = ${r} kg`],
+        a: (V,r) => [`Formula:  a = F / m`, `Substitute: a = ${V.F} / ${V.m}`, `Result:   a = ${r} m/s²`]
+      }
+    },
+    {
+      name: "Weight",
+      formula: "W = mg",
+      vars: [
+        { sym: "W", name: "Weight",  unit: "N" },
+        { sym: "m", name: "Mass",    unit: "kg" },
+        { sym: "g", name: "Gravity", unit: "m/s²", default: 9.81 }
+      ],
+      solve: {
+        W: (V) => V.m * V.g,
+        m: (V) => safeDivide(V.W, V.g),
+        g: (V) => safeDivide(V.W, V.m)
+      },
+      steps: {
+        W: (V,r) => [`Formula:  W = mg`, `Substitute: W = ${V.m} × ${V.g}`, `Result:   W = ${r} N`],
+        m: (V,r) => [`Formula:  m = W / g`, `Substitute: m = ${V.W} / ${V.g}`, `Result:   m = ${r} kg`],
+        g: (V,r) => [`Formula:  g = W / m`, `Substitute: g = ${V.W} / ${V.m}`, `Result:   g = ${r} m/s²`]
+      }
+    },
+    {
+      name: "Friction",
+      formula: "f = μN",
+      vars: [
+        { sym: "f", name: "Friction force",      unit: "N" },
+        { sym: "μ", name: "Coeff. of friction",  unit: "" },
+        { sym: "N", name: "Normal force",         unit: "N" }
+      ],
+      solve: {
+        f: (V) => V["μ"] * V.N,
+        μ: (V) => safeDivide(V.f, V.N),
+        N: (V) => safeDivide(V.f, V["μ"])
+      },
+      steps: {
+        f: (V,r) => [`Formula:  f = μN`, `Substitute: f = ${V["μ"]} × ${V.N}`, `Result:   f = ${r} N`],
+        μ: (V,r) => [`Formula:  μ = f / N`, `Substitute: μ = ${V.f} / ${V.N}`, `Result:   μ = ${r}`],
+        N: (V,r) => [`Formula:  N = f / μ`, `Substitute: N = ${V.f} / ${V["μ"]}`, `Result:   N = ${r} N`]
+      }
+    },
+    {
+      name: "Momentum",
+      formula: "p = mv",
+      vars: [
+        { sym: "p", name: "Momentum", unit: "kg·m/s" },
+        { sym: "m", name: "Mass",     unit: "kg" },
+        { sym: "v", name: "Velocity", unit: "m/s" }
+      ],
+      solve: {
+        p: (V) => V.m * V.v,
+        m: (V) => safeDivide(V.p, V.v),
+        v: (V) => safeDivide(V.p, V.m)
+      },
+      steps: {
+        p: (V,r) => [`Formula:  p = mv`, `Substitute: p = ${V.m} × ${V.v}`, `Result:   p = ${r} kg·m/s`],
+        m: (V,r) => [`Formula:  m = p / v`, `Result:   m = ${r} kg`],
+        v: (V,r) => [`Formula:  v = p / m`, `Result:   v = ${r} m/s`]
+      }
+    },
+    {
+      name: "Impulse",
+      formula: "J = FΔt",
+      vars: [
+        { sym: "J",  name: "Impulse", unit: "N·s" },
+        { sym: "F",  name: "Force",   unit: "N" },
+        { sym: "dt", name: "Time interval", unit: "s" }
+      ],
+      solve: {
+        J:  (V) => V.F * V.dt,
+        F:  (V) => safeDivide(V.J, V.dt),
+        dt: (V) => safeDivide(V.J, V.F)
+      },
+      steps: {
+        J:  (V,r) => [`Formula:  J = F·Δt`, `Substitute: J = ${V.F} × ${V.dt}`, `Result:   J = ${r} N·s`],
+        F:  (V,r) => [`Formula:  F = J / Δt`, `Result:   F = ${r} N`],
+        dt: (V,r) => [`Formula:  Δt = J / F`, `Result:   Δt = ${r} s`]
+      }
+    }
+  ],
+
+  /* ── ENERGY ─────────────────────────────────────────────── */
+  Energy: [
+    {
+      name: "Kinetic Energy",
+      formula: "KE = ½mv²",
+      vars: [
+        { sym: "KE", name: "Kinetic energy", unit: "J" },
+        { sym: "m",  name: "Mass",           unit: "kg" },
+        { sym: "v",  name: "Velocity",       unit: "m/s" }
+      ],
+      solve: {
+        KE: (V) => 0.5 * V.m * V.v * V.v,
+        m:  (V) => safeDivide(2 * V.KE, V.v * V.v),
+        v:  (V) => safeSqrt(safeDivide(2 * V.KE, V.m))
+      },
+      steps: {
+        KE: (V,r) => [`Formula:  KE = ½mv²`, `Substitute: KE = ½ × ${V.m} × ${V.v}²`, `Result:   KE = ${r} J`],
+        m:  (V,r) => [`Formula:  m = 2·KE / v²`, `Substitute: m = 2 × ${V.KE} / ${V.v}²`, `Result:   m = ${r} kg`],
+        v:  (V,r) => [`Formula:  v = √(2·KE / m)`, `Substitute: v = √(2 × ${V.KE} / ${V.m})`, `Result:   v = ${r} m/s`]
+      }
+    },
+    {
+      name: "Potential Energy (gravitational)",
+      formula: "PE = mgh",
+      vars: [
+        { sym: "PE", name: "Potential energy", unit: "J" },
+        { sym: "m",  name: "Mass",             unit: "kg" },
+        { sym: "g",  name: "Gravity",          unit: "m/s²", default: 9.81 },
+        { sym: "h",  name: "Height",           unit: "m" }
+      ],
+      solve: {
+        PE: (V) => V.m * V.g * V.h,
+        m:  (V) => safeDivide(V.PE, V.g * V.h),
+        g:  (V) => safeDivide(V.PE, V.m * V.h),
+        h:  (V) => safeDivide(V.PE, V.m * V.g)
+      },
+      steps: {
+        PE: (V,r) => [`Formula:  PE = mgh`, `Substitute: PE = ${V.m} × ${V.g} × ${V.h}`, `Result:   PE = ${r} J`],
+        m:  (V,r) => [`Formula:  m = PE / (gh)`, `Result:   m = ${r} kg`],
+        g:  (V,r) => [`Formula:  g = PE / (mh)`, `Result:   g = ${r} m/s²`],
+        h:  (V,r) => [`Formula:  h = PE / (mg)`, `Result:   h = ${r} m`]
+      }
+    },
+    {
+      name: "Work Done",
+      formula: "W = Fd·cosθ",
+      vars: [
+        { sym: "W", name: "Work done", unit: "J" },
+        { sym: "F", name: "Force",     unit: "N" },
+        { sym: "d", name: "Distance",  unit: "m" },
+        { sym: "θ", name: "Angle",     unit: "°" }
+      ],
+      solve: {
+        W: (V) => V.F * V.d * Math.cos(V["θ"] * Math.PI / 180),
+        F: (V) => safeDivide(V.W, V.d * Math.cos(V["θ"] * Math.PI / 180)),
+        d: (V) => safeDivide(V.W, V.F * Math.cos(V["θ"] * Math.PI / 180)),
+        θ: (V) => safeAcos(safeDivide(V.W, V.F * V.d)) * 180 / Math.PI
+      },
+      steps: {
+        W: (V,r) => [`Formula:  W = F·d·cos(θ)`, `Substitute: W = ${V.F} × ${V.d} × cos(${V["θ"]}°)`, `Result:   W = ${r} J`],
+        F: (V,r) => [`Formula:  F = W / (d·cosθ)`, `Result:   F = ${r} N`],
+        d: (V,r) => [`Formula:  d = W / (F·cosθ)`, `Result:   d = ${r} m`],
+        θ: (V,r) => [`Formula:  θ = arccos(W / (F·d))`, `Result:   θ = ${r} °`]
+      }
+    },
+    {
+      name: "Power",
+      formula: "P = W / t",
+      vars: [
+        { sym: "P", name: "Power",     unit: "W" },
+        { sym: "W", name: "Work done", unit: "J" },
+        { sym: "t", name: "Time",      unit: "s" }
+      ],
+      solve: {
+        P: (V) => safeDivide(V.W, V.t),
+        W: (V) => V.P * V.t,
+        t: (V) => safeDivide(V.W, V.P)
+      },
+      steps: {
+        P: (V,r) => [`Formula:  P = W / t`, `Substitute: P = ${V.W} / ${V.t}`, `Result:   P = ${r} W`],
+        W: (V,r) => [`Formula:  W = P × t`, `Result:   W = ${r} J`],
+        t: (V,r) => [`Formula:  t = W / P`, `Result:   t = ${r} s`]
+      }
+    },
+    {
+      name: "Efficiency",
+      formula: "η = (W_out / W_in) × 100",
+      vars: [
+        { sym: "η",    name: "Efficiency (%)",  unit: "%" },
+        { sym: "Wout", name: "Useful output",   unit: "J" },
+        { sym: "Win",  name: "Total input",     unit: "J" }
+      ],
+      solve: {
+        η:    (V) => safeDivide(V.Wout, V.Win) * 100,
+        Wout: (V) => safeDivide(V["η"] * V.Win, 100),
+        Win:  (V) => safeDivide(V.Wout * 100, V["η"])
+      },
+      steps: {
+        η:    (V,r) => [`Formula:  η = (W_out / W_in) × 100`, `Substitute: η = (${V.Wout} / ${V.Win}) × 100`, `Result:   η = ${r} %`],
+        Wout: (V,r) => [`Formula:  W_out = η × W_in / 100`, `Result:   W_out = ${r} J`],
+        Win:  (V,r) => [`Formula:  W_in = W_out × 100 / η`, `Result:   W_in = ${r} J`]
+      }
+    }
+  ],
+
+  /* ── WAVES ──────────────────────────────────────────────── */
+  Waves: [
+    {
+      name: "Wave speed",
+      formula: "v = fλ",
+      vars: [
+        { sym: "v", name: "Wave speed",  unit: "m/s" },
+        { sym: "f", name: "Frequency",   unit: "Hz" },
+        { sym: "λ", name: "Wavelength",  unit: "m" }
+      ],
+      solve: {
+        v: (V) => V.f * V["λ"],
+        f: (V) => safeDivide(V.v, V["λ"]),
+        λ: (V) => safeDivide(V.v, V.f)
+      },
+      steps: {
+        v: (V,r) => [`Formula:  v = fλ`, `Substitute: v = ${V.f} × ${V["λ"]}`, `Result:   v = ${r} m/s`],
+        f: (V,r) => [`Formula:  f = v / λ`, `Substitute: f = ${V.v} / ${V["λ"]}`, `Result:   f = ${r} Hz`],
+        λ: (V,r) => [`Formula:  λ = v / f`, `Substitute: λ = ${V.v} / ${V.f}`, `Result:   λ = ${r} m`]
+      }
+    },
+    {
+      name: "Period & Frequency",
+      formula: "T = 1 / f",
+      vars: [
+        { sym: "T", name: "Period",    unit: "s" },
+        { sym: "f", name: "Frequency", unit: "Hz" }
+      ],
+      solve: {
+        T: (V) => safeDivide(1, V.f),
+        f: (V) => safeDivide(1, V.T)
+      },
+      steps: {
+        T: (V,r) => [`Formula:  T = 1 / f`, `Substitute: T = 1 / ${V.f}`, `Result:   T = ${r} s`],
+        f: (V,r) => [`Formula:  f = 1 / T`, `Substitute: f = 1 / ${V.T}`, `Result:   f = ${r} Hz`]
+      }
+    },
+    {
+      name: "Angular frequency",
+      formula: "ω = 2πf",
+      vars: [
+        { sym: "ω", name: "Angular frequency", unit: "rad/s" },
+        { sym: "f", name: "Frequency",         unit: "Hz" }
+      ],
+      solve: {
+        ω: (V) => 2 * Math.PI * V.f,
+        f: (V) => safeDivide(V["ω"], 2 * Math.PI)
+      },
+      steps: {
+        ω: (V,r) => [`Formula:  ω = 2πf`, `Substitute: ω = 2π × ${V.f}`, `Result:   ω = ${r} rad/s`],
+        f: (V,r) => [`Formula:  f = ω / (2π)`, `Substitute: f = ${V["ω"]} / 2π`, `Result:   f = ${r} Hz`]
+      }
+    },
+    {
+      name: "Doppler (moving source)",
+      formula: "f' = f·v / (v ± vs)",
+      vars: [
+        { sym: "fp", name: "Observed frequency", unit: "Hz" },
+        { sym: "f",  name: "Source frequency",   unit: "Hz" },
+        { sym: "v",  name: "Speed of sound",     unit: "m/s", default: 343 },
+        { sym: "vs", name: "Source speed",       unit: "m/s" },
+        { sym: "dir","name": "Direction (−1 approaching, +1 receding)", unit: "", default: -1 }
+      ],
+      solve: {
+        fp: (V) => safeDivide(V.f * V.v, V.v + V.dir * V.vs),
+        f:  (V) => safeDivide(V.fp * (V.v + V.dir * V.vs), V.v),
+        vs: (V) => safeDivide(V.f * V.v - V.fp * V.v, V.fp * V.dir)
+      },
+      steps: {
+        fp: (V,r) => [`Formula:  f' = f·v / (v + dir·vs)`, `dir = ${V.dir} (${V.dir<0?"approaching":"receding"})`, `Substitute: f' = ${V.f}×${V.v} / (${V.v} + ${V.dir}×${V.vs})`, `Result:   f' = ${r} Hz`],
+        f:  (V,r) => [`Formula:  f = f'·(v + dir·vs) / v`, `Result:   f = ${r} Hz`],
+        vs: (V,r) => [`Formula:  vs = (f·v − f'·v) / (f'·dir)`, `Result:   vs = ${r} m/s`]
+      }
+    },
+    {
+      name: "Doppler (moving observer)",
+      formula: "f' = f·(v ± vo) / v",
+      vars: [
+        { sym: "fp", name: "Observed frequency", unit: "Hz" },
+        { sym: "f",  name: "Source frequency",   unit: "Hz" },
+        { sym: "v",  name: "Speed of sound",     unit: "m/s", default: 343 },
+        { sym: "vo", name: "Observer speed",     unit: "m/s" },
+        { sym: "dir","name": "Direction (+1 approaching, −1 receding)", unit: "", default: 1 }
+      ],
+      solve: {
+        fp: (V) => safeDivide(V.f * (V.v + V.dir * V.vo), V.v),
+        f:  (V) => safeDivide(V.fp * V.v, V.v + V.dir * V.vo),
+        vo: (V) => safeDivide(V.fp * V.v - V.f * V.v, V.f * V.dir)
+      },
+      steps: {
+        fp: (V,r) => [`Formula:  f' = f·(v + dir·vo) / v`, `dir = ${V.dir} (${V.dir>0?"approaching":"receding"})`, `Result:   f' = ${r} Hz`],
+        f:  (V,r) => [`Formula:  f = f'·v / (v + dir·vo)`, `Result:   f = ${r} Hz`],
+        vo: (V,r) => [`Formula:  vo = (f'·v − f·v) / (f·dir)`, `Result:   vo = ${r} m/s`]
+      }
+    }
+  ],
+
+  /* ── ELECTRICITY ────────────────────────────────────────── */
+  Electricity: [
+    {
+      name: "Ohm's Law",
+      formula: "V = IR",
+      vars: [
+        { sym: "V", name: "Voltage",    unit: "V" },
+        { sym: "I", name: "Current",    unit: "A" },
+        { sym: "R", name: "Resistance", unit: "Ω" }
+      ],
+      solve: {
+        V: (X) => X.I * X.R,
+        I: (X) => safeDivide(X.V, X.R),
+        R: (X) => safeDivide(X.V, X.I)
+      },
+      steps: {
+        V: (X,r) => [`Formula:  V = IR`, `Substitute: V = ${X.I} × ${X.R}`, `Result:   V = ${r} V`],
+        I: (X,r) => [`Formula:  I = V / R`, `Substitute: I = ${X.V} / ${X.R}`, `Result:   I = ${r} A`],
+        R: (X,r) => [`Formula:  R = V / I`, `Substitute: R = ${X.V} / ${X.I}`, `Result:   R = ${r} Ω`]
+      }
+    },
+    {
+      name: "Electric Power (P = IV)",
+      formula: "P = IV",
+      vars: [
+        { sym: "P", name: "Power",   unit: "W" },
+        { sym: "I", name: "Current", unit: "A" },
+        { sym: "V", name: "Voltage", unit: "V" }
+      ],
+      solve: {
+        P: (X) => X.I * X.V,
+        I: (X) => safeDivide(X.P, X.V),
+        V: (X) => safeDivide(X.P, X.I)
+      },
+      steps: {
+        P: (X,r) => [`Formula:  P = IV`, `Substitute: P = ${X.I} × ${X.V}`, `Result:   P = ${r} W`],
+        I: (X,r) => [`Formula:  I = P / V`, `Result:   I = ${r} A`],
+        V: (X,r) => [`Formula:  V = P / I`, `Result:   V = ${r} V`]
+      }
+    },
+    {
+      name: "Power via Resistance (P = I²R)",
+      formula: "P = I²R",
+      vars: [
+        { sym: "P", name: "Power",      unit: "W" },
+        { sym: "I", name: "Current",    unit: "A" },
+        { sym: "R", name: "Resistance", unit: "Ω" }
+      ],
+      solve: {
+        P: (X) => X.I * X.I * X.R,
+        I: (X) => safeSqrt(safeDivide(X.P, X.R)),
+        R: (X) => safeDivide(X.P, X.I * X.I)
+      },
+      steps: {
+        P: (X,r) => [`Formula:  P = I²R`, `Substitute: P = (${X.I})² × ${X.R}`, `Result:   P = ${r} W`],
+        I: (X,r) => [`Formula:  I = √(P / R)`, `Substitute: I = √(${X.P} / ${X.R})`, `Result:   I = ${r} A`],
+        R: (X,r) => [`Formula:  R = P / I²`, `Substitute: R = ${X.P} / (${X.I})²`, `Result:   R = ${r} Ω`]
+      }
+    },
+    {
+      name: "Resistors in series",
+      formula: "R_total = R₁ + R₂",
+      vars: [
+        { sym: "Rt", name: "Total resistance", unit: "Ω" },
+        { sym: "R1", name: "Resistance 1",     unit: "Ω" },
+        { sym: "R2", name: "Resistance 2",     unit: "Ω" }
+      ],
+      solve: {
+        Rt: (V) => V.R1 + V.R2,
+        R1: (V) => V.Rt - V.R2,
+        R2: (V) => V.Rt - V.R1
+      },
+      steps: {
+        Rt: (V,r) => [`Formula:  R_total = R₁ + R₂`, `Substitute: R_total = ${V.R1} + ${V.R2}`, `Result:   R_total = ${r} Ω`],
+        R1: (V,r) => [`Formula:  R₁ = R_total − R₂`, `Result:   R₁ = ${r} Ω`],
+        R2: (V,r) => [`Formula:  R₂ = R_total − R₁`, `Result:   R₂ = ${r} Ω`]
+      }
+    },
+    {
+      name: "Resistors in parallel",
+      formula: "1/R_total = 1/R₁ + 1/R₂",
+      vars: [
+        { sym: "Rt", name: "Total resistance", unit: "Ω" },
+        { sym: "R1", name: "Resistance 1",     unit: "Ω" },
+        { sym: "R2", name: "Resistance 2",     unit: "Ω" }
+      ],
+      solve: {
+        Rt: (V) => safeDivide(V.R1 * V.R2, V.R1 + V.R2),
+        R1: (V) => safeDivide(V.Rt * V.R2, V.R2 - V.Rt),
+        R2: (V) => safeDivide(V.Rt * V.R1, V.R1 - V.Rt)
+      },
+      steps: {
+        Rt: (V,r) => [`Formula:  R_total = R₁R₂ / (R₁+R₂)`, `Substitute: R_total = ${V.R1}×${V.R2} / (${V.R1}+${V.R2})`, `Result:   R_total = ${r} Ω`],
+        R1: (V,r) => [`Formula:  R₁ = R_t·R₂ / (R₂ − R_t)`, `Result:   R₁ = ${r} Ω`],
+        R2: (V,r) => [`Formula:  R₂ = R_t·R₁ / (R₁ − R_t)`, `Result:   R₂ = ${r} Ω`]
+      }
+    },
+    {
+      name: "Charge & Current",
+      formula: "Q = It",
+      vars: [
+        { sym: "Q", name: "Charge",  unit: "C" },
+        { sym: "I", name: "Current", unit: "A" },
+        { sym: "t", name: "Time",    unit: "s" }
+      ],
+      solve: {
+        Q: (V) => V.I * V.t,
+        I: (V) => safeDivide(V.Q, V.t),
+        t: (V) => safeDivide(V.Q, V.I)
+      },
+      steps: {
+        Q: (V,r) => [`Formula:  Q = It`, `Substitute: Q = ${V.I} × ${V.t}`, `Result:   Q = ${r} C`],
+        I: (V,r) => [`Formula:  I = Q / t`, `Result:   I = ${r} A`],
+        t: (V,r) => [`Formula:  t = Q / I`, `Result:   t = ${r} s`]
+      }
+    }
+  ],
+
+  /* ── CIRCULAR MOTION ────────────────────────────────────── */
+  Circular: [
+    {
+      name: "Centripetal force",
+      formula: "Fc = mv² / r",
+      vars: [
+        { sym: "Fc", name: "Centripetal force", unit: "N" },
+        { sym: "m",  name: "Mass",              unit: "kg" },
+        { sym: "v",  name: "Speed",             unit: "m/s" },
+        { sym: "r",  name: "Radius",            unit: "m" }
+      ],
+      solve: {
+        Fc: (V) => safeDivide(V.m * V.v * V.v, V.r),
+        m:  (V) => safeDivide(V.Fc * V.r, V.v * V.v),
+        v:  (V) => safeSqrt(safeDivide(V.Fc * V.r, V.m)),
+        r:  (V) => safeDivide(V.m * V.v * V.v, V.Fc)
+      },
+      steps: {
+        Fc: (V,r) => [`Formula:  Fc = mv² / r`, `Substitute: Fc = ${V.m} × ${V.v}² / ${V.r}`, `Result:   Fc = ${r} N`],
+        m:  (V,r) => [`Formula:  m = Fc·r / v²`, `Result:   m = ${r} kg`],
+        v:  (V,r) => [`Formula:  v = √(Fc·r / m)`, `Result:   v = ${r} m/s`],
+        r:  (V,r) => [`Formula:  r = mv² / Fc`, `Result:   r = ${r} m`]
+      }
+    },
+    {
+      name: "Centripetal acceleration",
+      formula: "ac = v² / r",
+      vars: [
+        { sym: "ac", name: "Centripetal accel.", unit: "m/s²" },
+        { sym: "v",  name: "Speed",             unit: "m/s" },
+        { sym: "r",  name: "Radius",            unit: "m" }
+      ],
+      solve: {
+        ac: (V) => safeDivide(V.v * V.v, V.r),
+        v:  (V) => safeSqrt(V.ac * V.r),
+        r:  (V) => safeDivide(V.v * V.v, V.ac)
+      },
+      steps: {
+        ac: (V,r) => [`Formula:  ac = v² / r`, `Substitute: ac = ${V.v}² / ${V.r}`, `Result:   ac = ${r} m/s²`],
+        v:  (V,r) => [`Formula:  v = √(ac·r)`, `Result:   v = ${r} m/s`],
+        r:  (V,r) => [`Formula:  r = v² / ac`, `Result:   r = ${r} m`]
+      }
+    },
+    {
+      name: "Period of circular motion",
+      formula: "T = 2πr / v",
+      vars: [
+        { sym: "T", name: "Period", unit: "s" },
+        { sym: "r", name: "Radius", unit: "m" },
+        { sym: "v", name: "Speed",  unit: "m/s" }
+      ],
+      solve: {
+        T: (V) => safeDivide(2 * Math.PI * V.r, V.v),
+        r: (V) => safeDivide(V.T * V.v, 2 * Math.PI),
+        v: (V) => safeDivide(2 * Math.PI * V.r, V.T)
+      },
+      steps: {
+        T: (V,r) => [`Formula:  T = 2πr / v`, `Substitute: T = 2π × ${V.r} / ${V.v}`, `Result:   T = ${r} s`],
+        r: (V,r) => [`Formula:  r = Tv / (2π)`, `Result:   r = ${r} m`],
+        v: (V,r) => [`Formula:  v = 2πr / T`, `Result:   v = ${r} m/s`]
+      }
+    }
+  ],
+
+  /* ── THERMODYNAMICS ─────────────────────────────────────── */
+  Thermo: [
+    {
+      name: "Heat transfer",
+      formula: "Q = mcΔT",
+      vars: [
+        { sym: "Q",  name: "Heat energy",   unit: "J" },
+        { sym: "m",  name: "Mass",          unit: "kg" },
+        { sym: "c",  name: "Specific heat", unit: "J/kg·K" },
+        { sym: "dT", name: "Temp. change",  unit: "K or °C" }
+      ],
+      solve: {
+        Q:  (V) => V.m * V.c * V.dT,
+        m:  (V) => safeDivide(V.Q, V.c * V.dT),
+        c:  (V) => safeDivide(V.Q, V.m * V.dT),
+        dT: (V) => safeDivide(V.Q, V.m * V.c)
+      },
+      steps: {
+        Q:  (V,r) => [`Formula:  Q = mcΔT`, `Substitute: Q = ${V.m} × ${V.c} × ${V.dT}`, `Result:   Q = ${r} J`],
+        m:  (V,r) => [`Formula:  m = Q / (c·ΔT)`, `Substitute: m = ${V.Q} / (${V.c} × ${V.dT})`, `Result:   m = ${r} kg`],
+        c:  (V,r) => [`Formula:  c = Q / (m·ΔT)`, `Result:   c = ${r} J/kg·K`],
+        dT: (V,r) => [`Formula:  ΔT = Q / (m·c)`, `Result:   ΔT = ${r} K`]
+      }
+    },
+    {
+      name: "Latent heat",
+      formula: "Q = mL",
+      vars: [
+        { sym: "Q", name: "Heat energy",  unit: "J" },
+        { sym: "m", name: "Mass",         unit: "kg" },
+        { sym: "L", name: "Latent heat",  unit: "J/kg" }
+      ],
+      solve: {
+        Q: (V) => V.m * V.L,
+        m: (V) => safeDivide(V.Q, V.L),
+        L: (V) => safeDivide(V.Q, V.m)
+      },
+      steps: {
+        Q: (V,r) => [`Formula:  Q = mL`, `Substitute: Q = ${V.m} × ${V.L}`, `Result:   Q = ${r} J`],
+        m: (V,r) => [`Formula:  m = Q / L`, `Result:   m = ${r} kg`],
+        L: (V,r) => [`Formula:  L = Q / m`, `Result:   L = ${r} J/kg`]
+      }
+    },
+    {
+      name: "Ideal Gas Law",
+      formula: "PV = nRT",
+      vars: [
+        { sym: "P", name: "Pressure",       unit: "Pa" },
+        { sym: "V", name: "Volume",         unit: "m³" },
+        { sym: "n", name: "Moles",          unit: "mol" },
+        { sym: "R", name: "Gas constant",   unit: "J/mol·K", default: 8.314 },
+        { sym: "T", name: "Temperature",    unit: "K" }
+      ],
+      solve: {
+        P: (X) => safeDivide(X.n * X.R * X.T, X.V),
+        V: (X) => safeDivide(X.n * X.R * X.T, X.P),
+        n: (X) => safeDivide(X.P * X.V, X.R * X.T),
+        T: (X) => safeDivide(X.P * X.V, X.n * X.R)
+      },
+      steps: {
+        P: (X,r) => [`Formula:  P = nRT / V`, `Substitute: P = ${X.n} × ${X.R} × ${X.T} / ${X.V}`, `Result:   P = ${r} Pa`],
+        V: (X,r) => [`Formula:  V = nRT / P`, `Result:   V = ${r} m³`],
+        n: (X,r) => [`Formula:  n = PV / (RT)`, `Result:   n = ${r} mol`],
+        T: (X,r) => [`Formula:  T = PV / (nR)`, `Result:   T = ${r} K`]
+      }
+    }
+  ],
+
+  /* ── OPTICS ─────────────────────────────────────────────── */
+  Optics: [
+    {
+      name: "Thin lens equation",
+      formula: "1/f = 1/do + 1/di",
+      vars: [
+        { sym: "f",  name: "Focal length",    unit: "m" },
+        { sym: "do", name: "Object distance", unit: "m" },
+        { sym: "di", name: "Image distance",  unit: "m" }
+      ],
+      solve: {
+        f:  (V) => safeDivide(1, safeDivide(1, V.do) + safeDivide(1, V.di)),
+        do: (V) => safeDivide(1, safeDivide(1, V.f) - safeDivide(1, V.di)),
+        di: (V) => safeDivide(1, safeDivide(1, V.f) - safeDivide(1, V.do))
+      },
+      steps: {
+        f:  (V,r) => [`Formula:  1/f = 1/do + 1/di`, `Substitute: 1/f = 1/${V.do} + 1/${V.di}`, `Result:   f = ${r} m`],
+        do: (V,r) => [`Formula:  1/do = 1/f − 1/di`, `Substitute: 1/do = 1/${V.f} − 1/${V.di}`, `Result:   do = ${r} m`],
+        di: (V,r) => [`Formula:  1/di = 1/f − 1/do`, `Substitute: 1/di = 1/${V.f} − 1/${V.do}`, `Result:   di = ${r} m`]
+      }
+    },
+    {
+      name: "Magnification",
+      formula: "M = −di / do",
+      vars: [
+        { sym: "M",  name: "Magnification",   unit: "" },
+        { sym: "di", name: "Image distance",  unit: "m" },
+        { sym: "do", name: "Object distance", unit: "m" }
+      ],
+      solve: {
+        M:  (V) => -safeDivide(V.di, V.do),
+        di: (V) => -V.M * V.do,
+        do: (V) => -safeDivide(V.di, V.M)
+      },
+      steps: {
+        M:  (V,r) => [`Formula:  M = −di / do`, `Substitute: M = −${V.di} / ${V.do}`, `Result:   M = ${r}`],
+        di: (V,r) => [`Formula:  di = −M·do`, `Result:   di = ${r} m`],
+        do: (V,r) => [`Formula:  do = −di / M`, `Result:   do = ${r} m`]
+      }
+    },
+    {
+      name: "Snell's Law",
+      formula: "n₁sinθ₁ = n₂sinθ₂",
+      vars: [
+        { sym: "n1", name: "Index 1 (refr.)", unit: "" },
+        { sym: "t1", name: "Angle 1",        unit: "°" },
+        { sym: "n2", name: "Index 2 (refr.)", unit: "" },
+        { sym: "t2", name: "Angle 2",        unit: "°" }
+      ],
+      solve: {
+        n1: (V) => safeDivide(V.n2 * Math.sin(V.t2 * Math.PI / 180), Math.sin(V.t1 * Math.PI / 180)),
+        t1: (V) => safeAsin(safeDivide(V.n2 * Math.sin(V.t2 * Math.PI / 180), V.n1)) * 180 / Math.PI,
+        n2: (V) => safeDivide(V.n1 * Math.sin(V.t1 * Math.PI / 180), Math.sin(V.t2 * Math.PI / 180)),
+        t2: (V) => safeAsin(safeDivide(V.n1 * Math.sin(V.t1 * Math.PI / 180), V.n2)) * 180 / Math.PI
+      },
+      steps: {
+        n1: (V,r) => [`Formula:  n₁ = n₂·sinθ₂ / sinθ₁`, `Result:   n₁ = ${r}`],
+        t1: (V,r) => [`Formula:  θ₁ = arcsin(n₂·sinθ₂ / n₁)`, `Result:   θ₁ = ${r} °`],
+        n2: (V,r) => [`Formula:  n₂ = n₁·sinθ₁ / sinθ₂`, `Result:   n₂ = ${r}`],
+        t2: (V,r) => [`Formula:  θ₂ = arcsin(n₁·sinθ₁ / n₂)`, `Result:   θ₂ = ${r} °`]
+      }
+    }
+  ],
+
+  /* ── GRAVITY ────────────────────────────────────────────── */
+  Gravity: [
+    {
+      name: "Gravitational Force",
+      formula: "F = Gm₁m₂ / r²",
+      vars: [
+        { sym: "F",  name: "Gravitational force", unit: "N" },
+        { sym: "m1", name: "Mass 1",              unit: "kg" },
+        { sym: "m2", name: "Mass 2",              unit: "kg" },
+        { sym: "r",  name: "Distance",            unit: "m" },
+        { sym: "G",  name: "Gravitational const", unit: "N·m²/kg²", default: 6.674e-11 }
+      ],
+      solve: {
+        F:  (V) => safeDivide(V.G * V.m1 * V.m2, V.r * V.r),
+        m1: (V) => safeDivide(V.F * V.r * V.r, V.G * V.m2),
+        m2: (V) => safeDivide(V.F * V.r * V.r, V.G * V.m1),
+        r:  (V) => safeSqrt(safeDivide(V.G * V.m1 * V.m2, V.F)),
+        G:  (V) => safeDivide(V.F * V.r * V.r, V.m1 * V.m2)
+      },
+      steps: {
+        F:  (V,r) => [`Formula:  F = G·m₁·m₂ / r²`, `Substitute: F = ${V.G}×${V.m1}×${V.m2} / ${V.r}²`, `Result:   F = ${r} N`],
+        m1: (V,r) => [`Formula:  m₁ = F·r² / (G·m₂)`, `Result:   m₁ = ${r} kg`],
+        m2: (V,r) => [`Formula:  m₂ = F·r² / (G·m₁)`, `Result:   m₂ = ${r} kg`],
+        r:  (V,r) => [`Formula:  r = √(G·m₁·m₂ / F)`, `Result:   r = ${r} m`],
+        G:  (V,r) => [`Formula:  G = F·r² / (m₁·m₂)`, `Result:   G = ${r} N·m²/kg²`]
+      }
+    },
+    {
+      name: "Gravitational PE",
+      formula: "U = −Gm₁m₂ / r",
+      vars: [
+        { sym: "U",  name: "Grav. potential energy", unit: "J" },
+        { sym: "m1", name: "Mass 1",                 unit: "kg" },
+        { sym: "m2", name: "Mass 2",                 unit: "kg" },
+        { sym: "r",  name: "Distance",               unit: "m" },
+        { sym: "G",  name: "Gravitational const",    unit: "N·m²/kg²", default: 6.674e-11 }
+      ],
+      solve: {
+        U:  (V) => -safeDivide(V.G * V.m1 * V.m2, V.r),
+        r:  (V) => safeDivide(-V.G * V.m1 * V.m2, V.U),
+        m1: (V) => safeDivide(-V.U * V.r, V.G * V.m2),
+        m2: (V) => safeDivide(-V.U * V.r, V.G * V.m1)
+      },
+      steps: {
+        U:  (V,r) => [`Formula:  U = −G·m₁·m₂ / r`, `Result:   U = ${r} J`],
+        r:  (V,r) => [`Formula:  r = −G·m₁·m₂ / U`, `Result:   r = ${r} m`],
+        m1: (V,r) => [`Formula:  m₁ = −U·r / (G·m₂)`, `Result:   m₁ = ${r} kg`],
+        m2: (V,r) => [`Formula:  m₂ = −U·r / (G·m₁)`, `Result:   m₂ = ${r} kg`]
+      }
+    }
+  ]
+};
+
+/* ════════════════════════════════════════════════════════════════
+   STATE
+   ════════════════════════════════════════════════════════════════ */
+let currentEq  = null;
+let currentCat = "Kinematics";
+let searchMode = false;    // true when showing global search results
+let favMode    = false;    // true when showing only favourites
+let searchResults = [];    // [{cat, idx, eq}] flat list for search/fav modes
+
+/* Load/save favourites from localStorage */
+function getFavs() {
+  try { return JSON.parse(localStorage.getItem("physFavs") || "[]"); }
+  catch(e) { return []; }
+}
+function saveFavs(favs) {
+  try { localStorage.setItem("physFavs", JSON.stringify(favs)); }
+  catch(e) {}
+}
+function isFav(cat, idx) {
+  return getFavs().some(f => f.cat === cat && f.idx === idx);
+}
+function toggleFav(cat, idx) {
+  let favs = getFavs();
+  const pos = favs.findIndex(f => f.cat === cat && f.idx === idx);
+  if (pos >= 0) favs.splice(pos, 1);
+  else favs.push({ cat, idx });
+  saveFavs(favs);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   INIT & TABS
+   ════════════════════════════════════════════════════════════════ */
+function init() {
+  const cats = Object.keys(equations);
+  const tabsEl = document.getElementById("tabs");
+  cats.forEach(cat => {
+    const btn = document.createElement("button");
+    btn.className = "tab" + (cat === currentCat ? " active" : "");
+    btn.textContent = cat;
+    btn.onclick = () => selectCategory(cat);
+    tabsEl.appendChild(btn);
+  });
+  renderGrid();
+}
+
+function selectCategory(cat) {
+  currentCat = cat;
+  currentEq  = null;
+  searchMode = false;
+  favMode    = false;
+  clearSearch();
+  document.querySelectorAll(".tab").forEach((t, i) => {
+    t.className = "tab" + (Object.keys(equations)[i] === cat ? " active" : "");
+  });
+  hideSolverPanel();
+  renderGrid();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SEARCH
+   ════════════════════════════════════════════════════════════════ */
+function onSearch() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  if (!q) {
+    searchMode = false;
+    favMode    = false;
+    document.getElementById("favFilterBtn").classList.remove("active");
+    document.getElementById("searchBanner").classList.remove("visible");
+    hideSolverPanel();
+    renderGrid();
+    return;
+  }
+  searchMode = true;
+  favMode    = false;
+  document.getElementById("favFilterBtn").classList.remove("active");
+  searchResults = [];
+  Object.keys(equations).forEach(cat => {
+    equations[cat].forEach((eq, idx) => {
+      if (eq.name.toLowerCase().includes(q) || eq.formula.toLowerCase().includes(q)) {
+        searchResults.push({ cat, idx, eq });
+      }
+    });
+  });
+  const banner = document.getElementById("searchBanner");
+  banner.textContent = `${searchResults.length} result(s) for "${q}"`;
+  banner.classList.add("visible");
+  hideSolverPanel();
+  renderFlatGrid(searchResults, true);
+}
+
+function clearSearch() {
+  document.getElementById("searchInput").value = "";
+  document.getElementById("searchBanner").classList.remove("visible");
+}
+
+/* ════════════════════════════════════════════════════════════════
+   FAVOURITES FILTER
+   ════════════════════════════════════════════════════════════════ */
+function toggleFavFilter() {
+  favMode = !favMode;
+  searchMode = false;
+  clearSearch();
+  const btn = document.getElementById("favFilterBtn");
+  if (favMode) {
+    btn.classList.add("active");
+    const favList = getFavs().map(f => ({
+      cat: f.cat, idx: f.idx, eq: equations[f.cat]?.[f.idx]
+    })).filter(x => x.eq);
+    hideSolverPanel();
+    const banner = document.getElementById("searchBanner");
+    banner.textContent = `Showing ${favList.length} favourite(s)`;
+    banner.classList.add("visible");
+    renderFlatGrid(favList, true);
+  } else {
+    btn.classList.remove("active");
+    document.getElementById("searchBanner").classList.remove("visible");
+    hideSolverPanel();
+    renderGrid();
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   GRID RENDERERS
+   ════════════════════════════════════════════════════════════════ */
+
+/** Render normal category grid */
+function renderGrid() {
+  if (searchMode || favMode) return;
+  const grid    = document.getElementById("eqGrid");
+  const empty   = document.getElementById("emptyState");
+  const eqList  = equations[currentCat];
+  grid.innerHTML = "";
+  empty.classList.remove("visible");
+  eqList.forEach((eq, i) => {
+    grid.appendChild(buildCard(currentCat, i, eq, false));
+  });
+}
+
+/** Render flat list (search / favourites) with optional category badge */
+function renderFlatGrid(list, showBadge) {
+  const grid  = document.getElementById("eqGrid");
+  const empty = document.getElementById("emptyState");
+  grid.innerHTML = "";
+  if (!list.length) {
+    empty.classList.add("visible");
+    return;
+  }
+  empty.classList.remove("visible");
+  list.forEach(({ cat, idx, eq }) => {
+    grid.appendChild(buildCard(cat, idx, eq, showBadge));
+  });
+}
+
+/** Build a single equation card DOM element */
+function buildCard(cat, idx, eq, showBadge) {
+  const isSelected = (!searchMode && !favMode) && currentEq === idx && cat === currentCat;
+  const card = document.createElement("div");
+  card.className = "eq-card" + (isSelected ? " selected" : "");
+
+  const favd = isFav(cat, idx);
+  card.innerHTML = `
+    <div class="eq-name">${eq.name}</div>
+    <div class="eq-formula">${eq.formula}</div>
+    <div class="eq-desc">${eq.vars.length} variables</div>
+    ${showBadge ? `<span class="eq-cat-badge">${cat}</span>` : ""}
+    <button class="fav-star${favd ? " starred" : ""}" title="${favd ? "Remove from favourites" : "Add to favourites"}"
+      onclick="event.stopPropagation(); handleFavClick('${cat}', ${idx}, this)">★</button>
+  `;
+  card.onclick = () => {
+    if (searchMode || favMode) {
+      /* switch to that category then open equation */
+      currentCat = cat;
+      document.querySelectorAll(".tab").forEach((t, i) => {
+        t.className = "tab" + (Object.keys(equations)[i] === cat ? " active" : "");
+      });
+      searchMode = false;
+      favMode    = false;
+    }
+    selectEq(idx, cat);
+  };
+  return card;
+}
+
+function handleFavClick(cat, idx, btn) {
+  toggleFav(cat, idx);
+  const now = isFav(cat, idx);
+  btn.classList.toggle("starred", now);
+  btn.title = now ? "Remove from favourites" : "Add to favourites";
+  /* if in fav mode, re-render list */
+  if (favMode) toggleFavFilter(); toggleFavFilter();
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SOLVER PANEL
+   ════════════════════════════════════════════════════════════════ */
+function hideSolverPanel() {
+  document.getElementById("solverPanel").classList.remove("visible");
+  document.getElementById("resultBox").classList.remove("visible");
+  document.getElementById("errorBox").classList.remove("visible");
+}
+
+function selectEq(idx, cat) {
+  cat = cat || currentCat;
+  currentCat = cat;
+  currentEq  = idx;
+
+  /* Re-render the grid so the selected card is highlighted */
+  if (!searchMode && !favMode) renderGrid();
+
+  const eq = equations[cat][idx];
+  document.getElementById("solverTitle").textContent   = eq.name;
+  document.getElementById("solverFormula").textContent = eq.formula;
+
+  const sel = document.getElementById("solveForSelect");
+  sel.innerHTML = "";
+  eq.vars.forEach(v => {
+    const opt = document.createElement("option");
+    opt.value       = v.sym;
+    opt.textContent = `${v.sym} — ${v.name}`;
+    sel.appendChild(opt);
+  });
+
+  /* Auto-detect: if exactly one var has no default, pre-select it */
+  const noDefault = eq.vars.filter(v => v.default === undefined);
+  if (noDefault.length === 1) sel.value = noDefault[0].sym;
+
+  document.getElementById("solverPanel").classList.add("visible");
+  document.getElementById("resultBox").classList.remove("visible");
+  document.getElementById("errorBox").classList.remove("visible");
+  renderInputs();
+}
+
+function renderInputs() {
+  const eq       = equations[currentCat][currentEq];
+  const solveFor = document.getElementById("solveForSelect").value;
+  const grid     = document.getElementById("inputsGrid");
+  grid.innerHTML = "";
+
+  eq.vars.forEach(v => {
+    const div = document.createElement("div");
+    div.className = "input-group";
+    const isSolveFor = v.sym === solveFor;
+    div.innerHTML = `
+      <label>
+        <span class="sym">${v.sym}</span>
+        ${v.name}
+        <span class="unit">${v.unit || "—"}</span>
+      </label>
+      <input id="inp_${v.sym}" type="number" step="any"
+        placeholder="${isSolveFor ? "← solving for this" : "enter value"}"
+        ${isSolveFor ? 'class="disabled-input" disabled' : ''}
+        ${v.default !== undefined && !isSolveFor ? `value="${v.default}"` : ""}
+      />
+    `;
+    grid.appendChild(div);
+  });
+
+  document.getElementById("resultBox").classList.remove("visible");
+  document.getElementById("errorBox").classList.remove("visible");
+  document.getElementById("quadNotice").classList.remove("visible");
+}
+
+/* ════════════════════════════════════════════════════════════════
+   CALCULATE
+   ════════════════════════════════════════════════════════════════ */
+function calculate() {
+  const eq       = equations[currentCat][currentEq];
+  const solveFor = document.getElementById("solveForSelect").value;
+  const vals     = {};
+  const missing  = [];
+
+  eq.vars.forEach(v => {
+    if (v.sym === solveFor) return;
+    const el  = document.getElementById("inp_" + v.sym);
+    const val = parseFloat(el.value);
+    if (isNaN(val)) missing.push(v.name);
+    else vals[v.sym] = val;
+  });
+
+  const errBox  = document.getElementById("errorBox");
+  const resBox  = document.getElementById("resultBox");
+  const quadBox = document.getElementById("quadNotice");
+
+  /* ── Missing inputs ── */
+  if (missing.length > 0) {
+    showError(`Please enter values for: ${missing.join(", ")}`);
+    return;
+  }
+
+  const solver = eq.solve[solveFor];
+  if (!solver) {
+    showError("No solver implemented for this variable. Try solving for a different one.");
+    return;
+  }
+
+  /* ── Run solver with descriptive error catching ── */
+  let result;
+  try {
+    result = solver(vals);
+  } catch (e) {
+    showError(e.message || "Calculation error — check your inputs.");
+    return;
+  }
+
+  /* ── Validate result ── */
+  if (result === null || result === undefined || isNaN(result) || !isFinite(result)) {
+    showError("Invalid result — check for division by zero or square root of a negative number.");
+    return;
+  }
+
+  errBox.classList.remove("visible");
+
+  /* ── Format & display ── */
+  const varDef = eq.vars.find(v => v.sym === solveFor);
+  const unit   = varDef ? varDef.unit : "";
+  const r      = fmt(result);
+
+  document.getElementById("resultLabel").textContent = `${solveFor} = ${varDef.name}`;
+  document.getElementById("resultValue").textContent = `${r} ${unit}`.trim();
+
+  /* ── Step-by-step display ── */
+  const stepFn = eq.steps[solveFor];
+  const stepsEl = document.getElementById("resultSteps");
+  stepsEl.innerHTML = "";
+  if (stepFn) {
+    const lines = stepFn(vals, r);
+    lines.forEach((line, i) => {
+      const span = document.createElement("span");
+      span.className = "step-line" + (i === lines.length - 1 ? " highlight" : "");
+      span.textContent = line;
+      stepsEl.appendChild(span);
+    });
+  }
+
+  /* ── Quadratic notice ── */
+  if (eq.quadTarget && eq.quadTarget === solveFor) {
+    quadBox.textContent = "ⓘ This was solved using the quadratic formula. The physically meaningful (positive) root was chosen.";
+    quadBox.classList.add("visible");
+  } else {
+    quadBox.classList.remove("visible");
+  }
+
+  resBox.classList.add("visible");
+}
+
+function showError(msg) {
+  const errBox = document.getElementById("errorBox");
+  const resBox = document.getElementById("resultBox");
+  errBox.textContent = msg;
+  errBox.classList.add("visible");
+  resBox.classList.remove("visible");
+}
+
+/* ════════════════════════════════════════════════════════════════
+   BOOT
+   ════════════════════════════════════════════════════════════════ */
+init();
+</script>
+</body>
+</html>
